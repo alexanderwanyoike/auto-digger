@@ -25,7 +25,7 @@ function commandFailure(stderr: string): AudioResult<string> {
   );
 }
 
-export function createCommandRunner(executable = 'yt-dlp') {
+export function createCommandRunner(executable = 'yt-dlp', environment?: NodeJS.ProcessEnv) {
   const active = new Set<ChildProcess>();
   return {
     cancelAll() {
@@ -43,6 +43,7 @@ export function createCommandRunner(executable = 'yt-dlp') {
         return Promise.resolve(audioFailure('cancelled', 'This operation was cancelled.'));
       return new Promise((resolve) => {
         const child = spawn(executable, args, {
+          env: { ...process.env, ...environment },
           shell: false,
           windowsHide: true,
           detached: process.platform !== 'win32',

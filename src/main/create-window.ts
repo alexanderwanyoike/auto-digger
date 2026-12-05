@@ -48,9 +48,23 @@ let audioPreviews: ReturnType<typeof createAudioPreviews> | undefined;
 let downloadJobs: ReturnType<typeof createDownloadJobs> | undefined;
 let soulseekSettings: ReturnType<typeof createSoulseekSettings> | undefined;
 let soulseek: ReturnType<typeof createSoulseekService> | undefined;
-const audioCommands = createCommandRunner();
-const downloader = createDownloader((args, timeout, signal, onLine) =>
-  audioCommands.execute(args, timeout, signal, onLine),
+const audioTools = join(process.resourcesPath, 'audio-tools');
+const audioCommands = app.isPackaged
+  ? createCommandRunner(join(audioTools, process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp'), {
+      ELECTRON_RUN_AS_NODE: '1',
+    })
+  : createCommandRunner();
+const downloader = createDownloader(
+  (args, timeout, signal, onLine) => audioCommands.execute(args, timeout, signal, onLine),
+  app.isPackaged
+    ? [
+        '--ffmpeg-location',
+        audioTools,
+        '--no-js-runtimes',
+        '--js-runtimes',
+        `node:${process.execPath}`,
+      ]
+    : undefined,
 );
 let researchRuntime: ReturnType<typeof createResearchRuntime> | undefined;
 let updates: ReturnType<typeof createApplicationUpdates>;
