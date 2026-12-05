@@ -44,9 +44,13 @@ test.skipIf(process.platform !== 'linux')(
     const source = join(extracted, 'source.wav');
     const output = join(extracted, 'converted.mp3');
     await runTool('ffmpeg', ['-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', source]);
-    await runTool('yt-dlp', [
+    const conversion = await runTool('yt-dlp', [
       '--ignore-config',
       '--no-plugin-dirs',
+      '--verbose',
+      '--no-js-runtimes',
+      '--js-runtimes',
+      `node:${join(extracted, 'squashfs-root/auto-digger')}`,
       '--enable-file-urls',
       '--ffmpeg-location',
       audioTools,
@@ -57,6 +61,7 @@ test.skipIf(process.platform !== 'linux')(
       output,
       pathToFileURL(source).href,
     ]);
+    expect(conversion.stderr).toContain('JS runtimes: node-');
     const audio = await runTool('ffprobe', [
       '-v',
       'error',

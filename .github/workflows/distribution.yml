@@ -106,6 +106,10 @@ jobs:
           for asset in out/main/index.js out/main/mcp.js out/extension/mcp.cjs out/extension/LICENSES.txt out/preload/index.cjs out/renderer/index.html resources/icons/icon.png LICENSE site/public/licenses/manrope.txt; do
             test -s "$bundle/Contents/Resources/app/$asset"
           done
+          for tool in yt-dlp ffmpeg ffprobe; do
+            test -x "$bundle/Contents/Resources/audio-tools/$tool"
+            lipo "$bundle/Contents/Resources/audio-tools/$tool" -verify_arch "$ARCHITECTURE"
+          done
       - name: Install Windows payload and check bundled files
         if: matrix.target == 'windows-x64'
         shell: pwsh
@@ -120,6 +124,12 @@ jobs:
             $before = (Get-FileHash "$env:GITHUB_WORKSPACE/release/win-unpacked/resources/app/$asset").Hash
             $after = (Get-FileHash "$destination/resources/app/$asset").Hash
             if ($before -ne $after) { throw "Installed $asset changed" }
+          }
+          foreach ($tool in @('yt-dlp.exe', 'ffmpeg.exe', 'ffprobe.exe')) {
+            $path = Join-Path $destination "resources/audio-tools/$tool"
+            if (!(Test-Path $path)) { throw "Missing bundled $tool" }
+            if ($tool -eq 'yt-dlp.exe') { & $path --version } else { & $path -version }
+            if ($LASTEXITCODE -ne 0) { throw "Bundled $tool failed" }
           }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -181,4 +191,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
           RELEASE_TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$RELEASE_TAG" release-set/* --verify-tag --draft --title "$RELEASE_TAG" --notes 'Windows, macOS and Linux preview installers. Windows builds are unsigned; macOS builds are ad-hoc signed and not notarized. Audio requires yt-dlp, FFmpeg, FFprobe and Node.js. MCP uses the included runtime. Verify downloads against SHA256SUMS.'
+          gh release create "$RELEASE_TAG" release-set/* --verify-tag --draft --title "$RELEASE_TAG" --notes 'Windows, macOS and Linux preview installers. Windows builds are unsigned; macOS builds are ad-hoc signed and not notarized. Audio tools and runtime are included. MCP uses the included runtime. Verify downloads against SHA256SUMS.'
