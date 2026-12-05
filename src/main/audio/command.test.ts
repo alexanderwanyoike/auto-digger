@@ -1,6 +1,16 @@
 import { expect, test } from 'vitest';
 import { createCommandRunner } from './command';
 
+test('passes the configured runtime environment to the audio executable', async () => {
+  const runner = createCommandRunner(process.execPath, { ELECTRON_RUN_AS_NODE: '1' });
+  expect(
+    await runner.execute(
+      ['-e', 'process.stdout.write(process.env.ELECTRON_RUN_AS_NODE ?? "")'],
+      1000,
+    ),
+  ).toEqual({ ok: true, value: '1' });
+});
+
 test('executes without a shell and returns polished failures for missing tools, blocked sources and timeouts', async () => {
   const runner = createCommandRunner(process.execPath);
   expect(
