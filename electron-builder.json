@@ -2,6 +2,7 @@
   "appId": "io.github.alexanderwanyoike.auto-digger",
   "productName": "Auto Digger",
   "asar": false,
+  "afterPack": "./scripts/bundle-audio-tools.ts",
   "directories": {
     "output": "release",
     "buildResources": "resources/icons"

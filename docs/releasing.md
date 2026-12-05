@@ -12,7 +12,7 @@ The Desktop installers workflow builds Windows x64 NSIS, Apple silicon and Intel
 
 Windows builds are unsigned. macOS builds are ad-hoc signed and not notarized. These preview installers may trigger operating-system checks. Signing with a publisher certificate and notarization need separate release credentials.
 
-The desktop requires current yt-dlp, FFmpeg, FFprobe and Node.js on PATH for audio extraction. Those tools are not bundled. MCP uses the included runtime or Claude Desktop's bundled runtime. Keep the app open with research access enabled.
+Desktop installers bundle yt-dlp, FFmpeg and FFprobe for their target architecture. Packaging downloads the pinned upstream assets in `scripts/bundle-audio-tools.ts` and verifies each SHA-256 digest before signing. The installed app uses the included Electron runtime for yt-dlp's JavaScript execution. Development builds still use system tools. MCP uses the included runtime or Claude Desktop's bundled runtime. Keep the app open with research access enabled.
 
 ## Draft and publication
 
@@ -31,6 +31,8 @@ For a local published-state preview, save the GitHub release API response and ru
 The packaging follows electron-builder's native targets and the existing Muzo distribution workflow. Auto Digger uses ordinary resource files (`asar: false`) so local MCP clients can run its helper with the included executable in Node mode. The exported Claude extension bundles its helper and dependencies separately. Runtime dependencies and their licences remain alongside the compiled app. Font licences are included explicitly.
 
 References: [electron-vite distribution](https://electron-vite.org/guide/distribution), [electron-builder configuration](https://www.electron.build/configuration/) and [Vite HTML transforms](https://vite.dev/guide/api-plugin#transformindexhtml). The project uses MIT; preserve bundled third-party licences.
+
+Audio tools retain their own licences. The binaries are separate executables, not linked into Auto Digger. The installer includes yt-dlp's licence and third-party notices, and the FFmpeg build's licence and build information. See [yt-dlp source and build instructions](https://github.com/yt-dlp/yt-dlp/tree/2026.11.23) and [FFmpeg binary provenance and upstream sources](https://github.com/eugeneware/ffmpeg-static/tree/b6.1.1). Before publishing an installer, verify that the complete corresponding source for the shipped builds and their dependencies is available alongside the release as required by their licences.
 
 ## Update assets
 

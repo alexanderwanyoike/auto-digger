@@ -35,7 +35,7 @@ This removes the download quarantine attribute from that app bundle. Adjust the 
 
 See the [setup guide](https://alexanderwanyoike.github.io/auto-digger/setup/#macos) for installation and MCP client help.
 
-YouTube downloads need current yt-dlp, FFmpeg, FFprobe and Node.js on your `PATH`. Those audio tools are not bundled. MCP uses the included runtime. Connect a Discogs personal token in the app to start discovering records.
+Desktop installers include yt-dlp, FFmpeg and FFprobe for YouTube downloads and use the included runtime. MCP uses the included runtime too. Connect a Discogs personal token in the app to start discovering records.
 
 ## What you can do
 

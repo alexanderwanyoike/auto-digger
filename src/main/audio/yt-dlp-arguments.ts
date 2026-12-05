@@ -1,6 +1,4 @@
 export const ytDlpArguments = [
-  '--js-runtimes',
-  'node',
   '--ignore-config',
   '--no-plugin-dirs',
   '--no-playlist',

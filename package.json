@@ -30,8 +30,8 @@
     "verify": "yarn icons:check && yarn format:check && yarn lint && yarn typecheck && yarn test && yarn build",
     "icons:generate": "node --experimental-strip-types scripts/generate-icons.ts",
     "icons:check": "node --experimental-strip-types scripts/generate-icons.ts --check",
-    "package:dir": "yarn build && electron-builder --config electron-builder.json --dir --publish never",
-    "package:make": "yarn build && electron-builder --config electron-builder.json --publish never",
+    "package:dir": "yarn build && node --experimental-strip-types node_modules/electron-builder/cli.js --config electron-builder.json --dir --publish never",
+    "package:make": "yarn build && node --experimental-strip-types node_modules/electron-builder/cli.js --config electron-builder.json --publish never",
     "package:test": "vitest run --config distribution.vitest.config.ts",
     "extension:build": "vite build --config mcp.vite.config.ts"
   },

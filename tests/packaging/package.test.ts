@@ -4,6 +4,7 @@ import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { pathToFileURL } from 'node:url';
 import { _electron as electron } from '@playwright/test';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
@@ -36,6 +37,41 @@ test.skipIf(process.platform !== 'linux')(
         'site/public/licenses/manrope.txt',
       ].map((file) => access(join(resources, file))),
     );
+    const audioTools = join(resources, '../audio-tools');
+    const cleanEnvironment = { ...process.env, PATH: '', ELECTRON_RUN_AS_NODE: '1' };
+    const runTool = (name: string, args: string[]) =>
+      promisify(execFile)(join(audioTools, name), args, { env: cleanEnvironment, timeout: 30_000 });
+    const source = join(extracted, 'source.wav');
+    const output = join(extracted, 'converted.mp3');
+    await runTool('ffmpeg', ['-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', source]);
+    const conversion = await runTool('yt-dlp', [
+      '--ignore-config',
+      '--no-plugin-dirs',
+      '--verbose',
+      '--no-js-runtimes',
+      '--js-runtimes',
+      `node:${join(extracted, 'squashfs-root/auto-digger')}`,
+      '--enable-file-urls',
+      '--ffmpeg-location',
+      audioTools,
+      '--extract-audio',
+      '--audio-format',
+      'mp3',
+      '--output',
+      output,
+      pathToFileURL(source).href,
+    ]);
+    expect(conversion.stderr).toContain('JS runtimes: node-');
+    const audio = await runTool('ffprobe', [
+      '-v',
+      'error',
+      '-show_entries',
+      'stream=codec_name',
+      '-of',
+      'default=noprint_wrappers=1',
+      output,
+    ]);
+    expect(audio.stdout).toContain('codec_name=mp3');
     const updateManifest = await readFile(resolve('release/latest-linux.yml'), 'utf8');
     const installer = await readFile(image);
     expect(updateManifest).toContain(`version: ${metadata.version}`);
