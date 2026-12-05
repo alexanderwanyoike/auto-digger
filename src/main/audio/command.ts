@@ -8,7 +8,7 @@ function commandFailure(stderr: string): AudioResult<string> {
   if (/ffmpeg|ffprobe|unrecognized arguments|no such option/i.test(stderr))
     return audioFailure(
       'tools',
-      'Audio downloads need current yt-dlp, FFmpeg and FFprobe installed. Update these tools, then try again.',
+      'Audio tools could not process this source. Update Auto Digger, or update yt-dlp and FFmpeg if running from source.',
     );
   if (
     /private|removed|unavailable|not available|age.?restrict|sign in|copyright|members.only/i.test(
@@ -21,11 +21,11 @@ function commandFailure(stderr: string): AudioResult<string> {
     );
   return audioFailure(
     'network',
-    'YouTube could not deliver this audio. Check your connection and try again. If it keeps happening, update yt-dlp.',
+    'YouTube could not deliver this audio. Check your connection and try again. If it keeps happening, check for an Auto Digger update.',
   );
 }
 
-export function createCommandRunner(executable = 'yt-dlp', environment?: NodeJS.ProcessEnv) {
+export function createCommandRunner(executable = 'yt-dlp', environment: NodeJS.ProcessEnv = {}) {
   const active = new Set<ChildProcess>();
   return {
     cancelAll() {
@@ -86,7 +86,7 @@ export function createCommandRunner(executable = 'yt-dlp', environment?: NodeJS.
           resolve(
             audioFailure(
               'tools',
-              'Audio downloads need yt-dlp installed and available on your system. Install it alongside FFmpeg, then try again.',
+              'Audio tools could not start. Reinstall Auto Digger, or install yt-dlp and FFmpeg if running from source.',
             ),
           );
         });
