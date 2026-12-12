@@ -28,7 +28,12 @@ const targets = {
   },
 };
 
-async function download(url: string, checksum: string, destination: string, executable = false) {
+export async function download(
+  url: string,
+  checksum: string,
+  destination: string,
+  executable = false,
+) {
   const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
   if (!response.ok)
     throw new Error(`Audio tool download failed (${String(response.status)}): ${url}`);
