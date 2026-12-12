@@ -9,7 +9,8 @@ test('rejects corrupt audio tools without installing them', async () => {
   const target = join(directory, 'yt-dlp');
   try {
     const result = await download('data:,corrupt', '0'.repeat(64), target, true);
-    expect(result).toMatchObject({ ok: false, error: expect.stringContaining('checksum') });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain('checksum');
     await expect(readFile(target)).rejects.toMatchObject({ code: 'ENOENT' });
   } finally {
     await rm(directory, { recursive: true, force: true });
