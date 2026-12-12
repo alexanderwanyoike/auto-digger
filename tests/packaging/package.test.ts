@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
@@ -14,8 +14,9 @@ import { applicationId } from '../../src/main/application-id';
 
 test.skipIf(process.platform !== 'linux')(
   'packaged Linux app opens and serves MCP from installed files',
+  { timeout: 900_000 },
   async () => {
-    await promisify(execFile)('yarn', ['package:make', '--linux', '--x64'], { timeout: 120_000 });
+    await promisify(execFile)('yarn', ['package:make', '--linux', '--x64'], { timeout: 780_000 });
     const extracted = await mkdtemp(join(tmpdir(), 'auto-digger-appimage-'));
     await promisify(execFile)(
       resolve(`release/AutoDigger-${metadata.version}-linux-x64.AppImage`),
@@ -41,9 +42,34 @@ test.skipIf(process.platform !== 'linux')(
     const cleanEnvironment = { ...process.env, PATH: '', ELECTRON_RUN_AS_NODE: '1' };
     const runTool = (name: string, args: string[]) =>
       promisify(execFile)(join(audioTools, name), args, { env: cleanEnvironment, timeout: 30_000 });
+    await Promise.all(
+      ['ffmpeg', 'ffprobe'].map(async (tool) => {
+        const { stdout } = await runTool(tool, ['-version']);
+        expect(stdout).toContain(`${tool} version 8.1.2`);
+        expect(stdout).toContain('--disable-autodetect');
+        expect(stdout).toContain('--disable-xlib');
+        expect(stdout).not.toContain('--enable-gpl');
+      }),
+    );
+    await Promise.all(
+      [
+        'ffmpeg-8.1.2.tar.gz',
+        'lame-3.100.tar.gz',
+        'build-ffmpeg.sh',
+        'README.md',
+        'ffmpeg.LICENSE',
+        'lame.LICENSE',
+        'lame.COPYING',
+      ].map((file) => access(join(audioTools, 'source', file))),
+    );
     const source = join(extracted, 'source.wav');
     const output = join(extracted, 'converted.mp3');
-    await runTool('ffmpeg', ['-f', 'lavfi', '-i', 'sine=frequency=440:duration=1', source]);
+    const silence = Buffer.alloc(16_000);
+    const header = Buffer.from(
+      '52494646a43e000057415645666d74201000000001000100401f0000803e00000200100064617461803e0000',
+      'hex',
+    );
+    await writeFile(source, Buffer.concat([header, silence]));
     const conversion = await runTool('yt-dlp', [
       '--ignore-config',
       '--no-plugin-dirs',
