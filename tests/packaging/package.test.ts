@@ -1,15 +1,17 @@
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { access, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { pathToFileURL } from 'node:url';
 import { _electron as electron } from '@playwright/test';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { expect, test } from 'vitest';
 import metadata from '../../package.json';
 import { applicationId } from '../../src/main/application-id';
+import { audioCodec } from './audio-codec';
 
 test.skipIf(process.platform !== 'linux')(
   'packaged Linux app opens and serves MCP from installed files',
@@ -36,6 +38,57 @@ test.skipIf(process.platform !== 'linux')(
         'site/public/licenses/manrope.txt',
       ].map((file) => access(join(resources, file))),
     );
+    const audioTools = join(resources, '../audio-tools');
+    const cleanEnvironment = { ...process.env, PATH: '', ELECTRON_RUN_AS_NODE: '1' };
+    const runTool = (name: string, args: string[]) =>
+      promisify(execFile)(join(audioTools, name), args, { env: cleanEnvironment, timeout: 30_000 });
+    await Promise.all(
+      ['ffmpeg', 'ffprobe'].map(async (tool) => {
+        const { stdout } = await runTool(tool, ['-version']);
+        expect(stdout).toContain(`${tool} version 8.1.2`);
+        expect(stdout).toContain('--disable-autodetect');
+        expect(stdout).toContain('--disable-xlib');
+        expect(stdout).not.toContain('--enable-gpl');
+      }),
+    );
+    await Promise.all(
+      [
+        'ffmpeg-8.1.2.tar.gz',
+        'lame-3.100.tar.gz',
+        'build-ffmpeg.sh',
+        'README.md',
+        'ffmpeg.LICENSE',
+        'lame.LICENSE',
+        'lame.COPYING',
+      ].map((file) => access(join(audioTools, 'source', file))),
+    );
+    const source = join(extracted, 'source.wav');
+    const output = join(extracted, 'converted.mp3');
+    const silence = Buffer.alloc(16_000);
+    const header = Buffer.from(
+      '52494646a43e000057415645666d74201000000001000100401f0000803e00000200100064617461803e0000',
+      'hex',
+    );
+    await writeFile(source, Buffer.concat([header, silence]));
+    const conversion = await runTool('yt-dlp', [
+      '--ignore-config',
+      '--no-plugin-dirs',
+      '--verbose',
+      '--no-js-runtimes',
+      '--js-runtimes',
+      `node:${join(extracted, 'squashfs-root/auto-digger')}`,
+      '--enable-file-urls',
+      '--ffmpeg-location',
+      audioTools,
+      '--extract-audio',
+      '--audio-format',
+      'mp3',
+      '--output',
+      output,
+      pathToFileURL(source).href,
+    ]);
+    expect(conversion.stderr).toContain('JS runtimes: node-');
+    expect(await audioCodec(audioTools, output)).toContain('codec_name=mp3');
     const updateManifest = await readFile(resolve('release/latest-linux.yml'), 'utf8');
     const installer = await readFile(image);
     expect(updateManifest).toContain(`version: ${metadata.version}`);

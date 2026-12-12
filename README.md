@@ -35,7 +35,7 @@ This removes the download quarantine attribute from that app bundle. Adjust the 
 
 See the [setup guide](https://alexanderwanyoike.github.io/auto-digger/setup/#macos) for installation and MCP client help.
 
-YouTube downloads need current yt-dlp, FFmpeg, FFprobe and Node.js on your `PATH`. Those audio tools are not bundled. MCP uses the included runtime. Connect a Discogs personal token in the app to start discovering records.
+Desktop installers include yt-dlp, FFmpeg and FFprobe for YouTube downloads and use the included runtime. MCP uses the included runtime too. Connect a Discogs personal token in the app to start discovering records.
 
 ## What you can do
 
@@ -158,6 +158,8 @@ The app uses Electron, React, strict TypeScript and SQLite. Yarn is the package 
 | `yarn format`                                     | Format maintained code and documentation                                 |
 
 `yarn dev:web` offers a renderer-only preview. It has no desktop bridge, so it cannot connect to Discogs or save crates. The app bundle is written to `out/`; the static site is written to `site/dist/`.
+
+To check live YouTube downloads on Linux x64, run `yarn package:dir` first. Then run `AUTO_DIGGER_LIVE_AUDIO=1 xvfb-run --auto-servernum yarn package:test tests/packaging/live-audio.test.ts`. The test opens the packaged app with a fresh profile and an empty `PATH`. It downloads a short public clip, verifies the saved MP3 with bundled FFprobe and deletes the temporary profile and audio. This check needs access to YouTube.
 
 ```text
 src/main/       Desktop services, SQLite, credentials and downloads

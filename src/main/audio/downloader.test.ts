@@ -1,6 +1,27 @@
 import { expect, test, vi } from 'vitest';
 import { createDownloader } from './downloader';
 
+test('uses the bundled FFmpeg and Node locations for both inspection and extraction', async () => {
+  const execute = vi.fn().mockResolvedValue({
+    ok: true,
+    value: JSON.stringify({ id: 'abcdefghijk', title: 'Quiet Orbit' }),
+  });
+  const tools = [
+    '--ffmpeg-location',
+    '/installed/audio tools',
+    '--js-runtimes',
+    'node:/installed/app',
+  ];
+  const downloader = createDownloader(execute, tools);
+  await downloader.probe('https://youtu.be/abcdefghijk');
+  await downloader.download('abcdefghijk', '/tmp/track.mp3');
+  expect(execute).toHaveBeenCalledTimes(2);
+  execute.mock.calls.forEach(([args]) => {
+    expect(args).toEqual(expect.arrayContaining([...tools, '--ignore-config', '--no-plugin-dirs']));
+    expect(args).not.toContain('node');
+  });
+});
+
 test('checks a YouTube source then extracts a single MP3 using fixed safe arguments', async () => {
   const execute = vi.fn().mockResolvedValue({
     ok: true,

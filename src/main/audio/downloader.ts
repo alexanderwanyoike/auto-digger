@@ -18,7 +18,7 @@ const metadataSchema = z.object({
   is_live: z.boolean().optional(),
 });
 
-export function createDownloader(execute: Execute) {
+export function createDownloader(execute: Execute, toolArguments = ['--js-runtimes', 'node']) {
   return {
     async probe(url: string, signal?: AbortSignal): Promise<AudioResult<AudioSource>> {
       const id = videoId(url);
@@ -27,6 +27,7 @@ export function createDownloader(execute: Execute) {
       const result = await execute(
         [
           ...ytDlpArguments,
+          ...toolArguments,
           '--dump-single-json',
           '--skip-download',
           '--',
@@ -60,6 +61,7 @@ export function createDownloader(execute: Execute) {
       const result = await execute(
         [
           ...ytDlpArguments,
+          ...toolArguments,
           '--newline',
           '--progress',
           '--progress-delta',

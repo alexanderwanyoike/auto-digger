@@ -46,7 +46,7 @@ Every attached video has its own source row. **Discogs track** names the release
 
 Choose the download icon to save a source. It becomes a spinner with measured progress, then a play button when the track is saved. Preparation, conversion and tagging show a spinner until they finish. Click an active download to cancel; open Downloads to retry failures. **Download release** reviews source coverage, chooses one upload per track and lets you skip tracks. Gaps remain visible. Existing saved sources are reused.
 
-Private, removed or restricted sources show a readable error with **Check again**. yt-dlp, FFmpeg and FFprobe must be installed and available on `PATH`; update yt-dlp if extraction stops working.
+Private, removed or restricted sources show a readable error with **Check again**. Desktop installers include the audio tools; check for an Auto Digger update if extraction stops working. When running from source, install current yt-dlp, FFmpeg and FFprobe on `PATH`.
 
 ## Find similar tracks
 
