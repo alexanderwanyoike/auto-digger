@@ -10,6 +10,11 @@ const ytDlpVersion = '2026.11.23';
 const ytDlpRelease = `https://github.com/yt-dlp/yt-dlp/releases/download/${ytDlpVersion}`;
 const ytDlpSource = `https://raw.githubusercontent.com/yt-dlp/yt-dlp/${ytDlpVersion}`;
 
+const macOS = {
+  ytDlp: 'yt-dlp_macos',
+  ytDlpHash: '57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb',
+};
+
 const targets = {
   'linux-x64': {
     ytDlp: 'yt-dlp_linux',
@@ -19,14 +24,8 @@ const targets = {
     ytDlp: 'yt-dlp.exe',
     ytDlpHash: '622ed48023cac1daa52a3bf3a6ac38f03514de214b5f0fa069389fd0f6d17e5c',
   },
-  'darwin-arm64': {
-    ytDlp: 'yt-dlp_macos',
-    ytDlpHash: '57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb',
-  },
-  'darwin-x64': {
-    ytDlp: 'yt-dlp_macos',
-    ytDlpHash: '57654854886d0398a798895aadf5173e2749fbb5e249b9f3728022ab376e11fb',
-  },
+  'darwin-arm64': macOS,
+  'darwin-x64': macOS,
 };
 
 export async function download(
