@@ -159,6 +159,8 @@ The app uses Electron, React, strict TypeScript and SQLite. Yarn is the package 
 
 `yarn dev:web` offers a renderer-only preview. It has no desktop bridge, so it cannot connect to Discogs or save crates. The app bundle is written to `out/`; the static site is written to `site/dist/`.
 
+To check live YouTube downloads on Linux x64, run `yarn package:dir` first. Then run `AUTO_DIGGER_LIVE_AUDIO=1 xvfb-run --auto-servernum yarn package:test tests/packaging/live-audio.test.ts`. The test opens the packaged app with a fresh profile and an empty `PATH`. It downloads a short public clip, verifies the saved MP3 with bundled FFprobe and deletes the temporary profile and audio. This check needs access to YouTube.
+
 ```text
 src/main/       Desktop services, SQLite, credentials and downloads
 src/preload/    Validated desktop bridge
