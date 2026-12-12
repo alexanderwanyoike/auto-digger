@@ -4,6 +4,7 @@ import { copyFile, cp, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Arch } from 'electron-builder';
 import type { AfterPackContext } from 'electron-builder';
+import type { Result } from '../src/shared/result';
 
 const ytDlpVersion = '2026.11.23';
 const ytDlpRelease = `https://github.com/yt-dlp/yt-dlp/releases/download/${ytDlpVersion}`;
@@ -33,14 +34,22 @@ export async function download(
   checksum: string,
   destination: string,
   executable = false,
-) {
-  const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
-  if (!response.ok)
-    throw new Error(`Audio tool download failed (${String(response.status)}): ${url}`);
-  const data = Buffer.from(await response.arrayBuffer());
-  if (createHash('sha256').update(data).digest('hex') !== checksum)
-    throw new Error(`Audio tool checksum mismatch: ${url}`);
-  await writeFile(destination, data, { mode: executable ? 0o755 : 0o644 });
+): Promise<Result<undefined, string>> {
+  try {
+    const response = await fetch(url, { signal: AbortSignal.timeout(120_000) });
+    if (!response.ok)
+      return {
+        ok: false,
+        error: `Audio tool download failed (${String(response.status)}): ${url}`,
+      };
+    const data = Buffer.from(await response.arrayBuffer());
+    if (createHash('sha256').update(data).digest('hex') !== checksum)
+      return { ok: false, error: `Audio tool checksum mismatch: ${url}` };
+    await writeFile(destination, data, { mode: executable ? 0o755 : 0o644 });
+    return { ok: true, value: undefined };
+  } catch (error) {
+    return { ok: false, error: `Could not install ${url}: ${String(error)}` };
+  }
 }
 
 export default async function bundleAudioTools(context: AfterPackContext) {
@@ -60,6 +69,8 @@ export default async function bundleAudioTools(context: AfterPackContext) {
       copyFile(join(build, name + extension), join(directory, name + extension)),
     ),
     cp(join(build, 'source'), join(directory, 'source'), { recursive: true }),
+  ]);
+  const downloads = await Promise.all([
     download(
       `${ytDlpRelease}/${assets.ytDlp}`,
       assets.ytDlpHash,
@@ -77,4 +88,6 @@ export default async function bundleAudioTools(context: AfterPackContext) {
       join(directory, 'yt-dlp.THIRD_PARTY_LICENSES.txt'),
     ),
   ]);
+  const failed = downloads.find((result) => !result.ok);
+  if (failed) throw new Error(failed.error);
 }
