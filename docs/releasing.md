@@ -12,7 +12,17 @@ The Desktop installers workflow builds Windows x64 NSIS, Apple silicon and Intel
 
 Windows builds are unsigned. macOS builds are ad-hoc signed and not notarized. These preview installers may trigger operating-system checks. Signing with a publisher certificate and notarization need separate release credentials.
 
-Desktop installers bundle yt-dlp, FFmpeg and FFprobe for their target architecture. Packaging downloads the pinned upstream assets in `scripts/bundle-audio-tools.ts` and verifies each SHA-256 digest before signing. The installed app uses the included Electron runtime for yt-dlp's JavaScript execution. Development builds still use system tools. MCP uses the included runtime or Claude Desktop's bundled runtime. Keep the app open with research access enabled.
+Desktop installers bundle yt-dlp, FFmpeg and FFprobe for their target architecture. The installed app uses the included Electron runtime for yt-dlp's JavaScript execution. Development builds still use system tools. MCP uses the included runtime or Claude Desktop's bundled runtime. Keep the app open with research access enabled.
+
+### Build the audio tools
+
+Packaging verifies the pinned yt-dlp downloads and builds FFmpeg and FFprobe from SHA-256-verified FFmpeg 8.1.2 and LAME 3.100 archives. The build needs Bash, curl, tar, Perl, shasum and GNU make.
+
+- Linux x64: install GCC and NASM.
+- macOS: install Xcode Command Line Tools. For Intel builds, install NASM with Homebrew. The script can target Intel on Apple silicon.
+- Windows x64: on Ubuntu x64, install `gcc-mingw-w64-x86-64` and `nasm`. Run `bash scripts/build-ffmpeg.sh win32-x64`. Copy `release/ffmpeg/win32-x64` to the same path in your Windows checkout of the same commit. In Git Bash, run `sha256sum --check SHA256SUMS` inside that directory before packaging. CI transfers the build between runners for you.
+
+Linux and macOS packaging runs `scripts/build-ffmpeg.sh` automatically. Repeat builds reuse `release/ffmpeg/<target>` if the script and file hashes still match. Remove that target directory to rebuild after a compiler change.
 
 ## Draft and publication
 
@@ -32,7 +42,7 @@ The packaging follows electron-builder's native targets and the existing Muzo di
 
 References: [electron-vite distribution](https://electron-vite.org/guide/distribution), [electron-builder configuration](https://www.electron.build/configuration/) and [Vite HTML transforms](https://vite.dev/guide/api-plugin#transformindexhtml). The project uses MIT; preserve bundled third-party licences.
 
-Audio tools retain their own licences. The binaries are separate executables, not linked into Auto Digger. The installer includes yt-dlp's licence and third-party notices, and the FFmpeg build's licence and build information. See [yt-dlp source and build instructions](https://github.com/yt-dlp/yt-dlp/tree/2026.11.23) and [FFmpeg binary provenance and upstream sources](https://github.com/eugeneware/ffmpeg-static/tree/b6.1.1). Before publishing an installer, verify that the complete corresponding source for the shipped builds and their dependencies is available alongside the release as required by their licences.
+Audio tools retain their own licences. The binaries are separate executables, not linked into Auto Digger. The installer includes yt-dlp's licence and third-party notices. See [yt-dlp source and build instructions](https://github.com/yt-dlp/yt-dlp/tree/2026.11.23). The installed `audio-tools/source` directory contains both unmodified FFmpeg and LAME archives, their licences, the build script and offline rebuild instructions. FFmpeg statically links the LAME MP3 encoder. The build does not enable GPL components.
 
 ## Update assets
 

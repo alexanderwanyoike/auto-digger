@@ -14,9 +14,8 @@ import { applicationId } from '../../src/main/application-id';
 
 test.skipIf(process.platform !== 'linux')(
   'packaged Linux app opens and serves MCP from installed files',
-  { timeout: 900_000 },
   async () => {
-    await promisify(execFile)('yarn', ['package:make', '--linux', '--x64'], { timeout: 780_000 });
+    await promisify(execFile)('yarn', ['package:make', '--linux', '--x64'], { timeout: 120_000 });
     const extracted = await mkdtemp(join(tmpdir(), 'auto-digger-appimage-'));
     await promisify(execFile)(
       resolve(`release/AutoDigger-${metadata.version}-linux-x64.AppImage`),

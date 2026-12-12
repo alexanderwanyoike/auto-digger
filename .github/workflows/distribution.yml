@@ -40,9 +40,25 @@ jobs:
             git merge-base --is-ancestor HEAD origin/main
           fi
 
+  windows-audio:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 nasm
+      - run: bash scripts/build-ffmpeg.sh win32-x64
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: windows-audio
+          path: release/ffmpeg/win32-x64
+          if-no-files-found: error
+          retention-days: 1
+
   package:
     name: Installer (${{ matrix.target }})
-    needs: context
+    needs: [context, windows-audio]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
     strategy:
@@ -83,6 +99,19 @@ jobs:
           corepack enable
           corepack prepare yarn@1.22.22 --activate
       - run: yarn install --frozen-lockfile
+      - if: matrix.target == 'linux-x64'
+        run: sudo apt-get update && sudo apt-get install -y nasm
+      - if: matrix.target == 'macos-x64'
+        run: brew install nasm
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        if: matrix.target == 'windows-x64'
+        with:
+          name: windows-audio
+          path: release/ffmpeg/win32-x64
+      - if: matrix.target == 'windows-x64'
+        shell: bash
+        working-directory: release/ffmpeg/win32-x64
+        run: sha256sum --check SHA256SUMS
       - run: yarn package:make ${{ matrix.flags }}
       - name: Open extracted AppImage and exercise installed MCP access
         if: matrix.target == 'linux-x64'
@@ -109,6 +138,11 @@ jobs:
           for tool in yt-dlp ffmpeg ffprobe; do
             test -x "$bundle/Contents/Resources/audio-tools/$tool"
             lipo "$bundle/Contents/Resources/audio-tools/$tool" -verify_arch "$ARCHITECTURE"
+          done
+          for tool in ffmpeg ffprobe; do
+            binary="$bundle/Contents/Resources/audio-tools/$tool"
+            "$binary" -version
+            otool -L "$binary" | awk 'NR > 1 && $1 !~ /^\/(usr\/lib|System\/Library)\// { print; exit 1 }'
           done
       - name: Install Windows payload and check bundled files
         if: matrix.target == 'windows-x64'
