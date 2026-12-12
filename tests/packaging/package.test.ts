@@ -11,6 +11,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { expect, test } from 'vitest';
 import metadata from '../../package.json';
 import { applicationId } from '../../src/main/application-id';
+import { audioCodec } from './audio-codec';
 
 test.skipIf(process.platform !== 'linux')(
   'packaged Linux app opens and serves MCP from installed files',
@@ -87,16 +88,7 @@ test.skipIf(process.platform !== 'linux')(
       pathToFileURL(source).href,
     ]);
     expect(conversion.stderr).toContain('JS runtimes: node-');
-    const audio = await runTool('ffprobe', [
-      '-v',
-      'error',
-      '-show_entries',
-      'stream=codec_name',
-      '-of',
-      'default=noprint_wrappers=1',
-      output,
-    ]);
-    expect(audio.stdout).toContain('codec_name=mp3');
+    expect(await audioCodec(audioTools, output)).toContain('codec_name=mp3');
     const updateManifest = await readFile(resolve('release/latest-linux.yml'), 'utf8');
     const installer = await readFile(image);
     expect(updateManifest).toContain(`version: ${metadata.version}`);
